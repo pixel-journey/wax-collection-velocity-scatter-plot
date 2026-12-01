@@ -18,6 +18,7 @@ const colors: Record<string, string> = {
 export default function CollectionVelocityScatterPlot() {
   const [mode, setMode] = useState<Mode>('live');
   const [collection, setCollection] = useState('pixeljourney');
+  const [origin, setOrigin] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [liveSummary, setLiveSummary] = useState<VelocitySummary | null>(null);
@@ -49,6 +50,7 @@ export default function CollectionVelocityScatterPlot() {
       const { points, source, note } = await fetchVelocityPoints({
         limit: 100,
         collection: collection.trim() || undefined,
+        atomicBase: origin.trim() || undefined,
       });
       if (points.length === 0) {
         setError('No template sales in sample.');
@@ -63,7 +65,7 @@ export default function CollectionVelocityScatterPlot() {
     } finally {
       setLoading(false);
     }
-  }, [collection]);
+  }, [collection, origin]);
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-white p-6">
@@ -97,21 +99,29 @@ export default function CollectionVelocityScatterPlot() {
         </div>
 
         {mode === 'live' && (
-          <div className="border border-white/10 bg-black/40 p-4 rounded-2xl mb-6 flex flex-col sm:flex-row gap-3">
-            <input
-              value={collection}
-              onChange={(e) => setCollection(e.target.value)}
-              className="flex-1 bg-black/60 border border-white/10 px-4 py-3 rounded-xl font-mono text-sm"
-              placeholder="collection_name (optional)"
-            />
-            <button
-              type="button"
-              onClick={runLive}
-              disabled={loading}
-              className="px-6 py-3 rounded-xl bg-sky-600 text-sm font-medium disabled:opacity-50"
-            >
-              {loading ? 'Fetching…' : 'Analyze live'}
-            </button>
+          <div className="border border-white/10 bg-black/40 p-4 rounded-2xl mb-6 flex flex-col gap-3">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <input
+                value={collection}
+                onChange={(e) => setCollection(e.target.value)}
+                className="flex-1 bg-black/60 border border-white/10 px-4 py-3 rounded-xl font-mono text-sm"
+                placeholder="collection_name (optional)"
+              />
+              <input
+                value={origin}
+                onChange={(e) => setOrigin(e.target.value)}
+                className="flex-1 bg-black/60 border border-white/10 px-4 py-3 rounded-xl font-mono text-sm"
+                placeholder="Custom Atomic origin (optional)"
+              />
+              <button
+                type="button"
+                onClick={runLive}
+                disabled={loading}
+                className="px-6 py-3 rounded-xl bg-sky-600 text-sm font-medium disabled:opacity-50"
+              >
+                {loading ? 'Fetching…' : 'Analyze live'}
+              </button>
+            </div>
           </div>
         )}
 
@@ -185,7 +195,7 @@ export default function CollectionVelocityScatterPlot() {
         <p className="text-xs opacity-60">
           Live: AtomicMarket sales → median gap + sample velocity →{' '}
           <code className="text-emerald-400/80">classifyCollection</code>. Soft
-          sample only.
+          sample only. Custom origin is https without a path.
         </p>
       </div>
     </div>
