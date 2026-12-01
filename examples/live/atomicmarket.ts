@@ -4,8 +4,10 @@
  */
 
 import type { TemplateVelocityPoint } from "../types";
+import { ATOMIC_ORIGINS, salesUrl } from "./origins";
 
-export const DEFAULT_ATOMIC = "https://wax.api.atomicassets.io";
+export const DEFAULT_ATOMIC = ATOMIC_ORIGINS[0];
+export { ATOMIC_ORIGINS };
 
 interface AtomicSale {
   sale_id?: string;
@@ -40,24 +42,19 @@ export async function fetchSoldSales(
     signal?: AbortSignal;
   } = {}
 ): Promise<{ sales: AtomicSale[]; source: string }> {
-  const base = (options.atomicBase || DEFAULT_ATOMIC).replace(/\/$/, "");
   const limit = options.limit ?? 100;
-  const params = new URLSearchParams({
-    state: "3",
-    limit: String(limit),
-    order: "desc",
-    sort: "updated",
-  });
-  if (options.collection) params.set("collection_name", options.collection);
+  const custom = options.atomicBase?.trim();
+  const origin = custom || DEFAULT_ATOMIC;
+  const built = salesUrl(origin, limit, options.collection);
+  if (!built.ok) throw new Error(built.reason);
 
-  const url = `${base}/atomicmarket/v1/sales?${params}`;
-  const res = await fetch(url, {
+  const res = await fetch(built.url, {
     signal: options.signal,
     headers: { Accept: "application/json" },
   });
   if (!res.ok) throw new Error(`AtomicMarket ${res.status}: ${res.statusText}`);
   const json = (await res.json()) as AtomicSalesResponse;
-  return { sales: json.data ?? [], source: url };
+  return { sales: json.data ?? [], source: built.url };
 }
 
 /**
@@ -89,7 +86,6 @@ export function salesToVelocityPoints(
   for (const [id, b] of map) {
     b.times.sort((a, c) => a - c);
     const count = b.times.length;
-    // Scale sample count toward "per 30d" assuming sample ~ recent window
     const velocityPer30d = count;
 
     let holdDays = windowDays;
